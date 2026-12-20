@@ -106,6 +106,7 @@ def _print_ports(result: ScanResult) -> None:
     table.add_column("PROTOKOL", width=10)
     table.add_column("SLUZBA", width=14)
     table.add_column("STAV", width=8)
+    table.add_column("VERZE", overflow="fold")
 
     for port in sorted(result.ports, key=lambda p: p.number):
         table.add_row(
@@ -113,6 +114,7 @@ def _print_ports(result: ScanResult) -> None:
             port.protocol.upper(),
             f"[white]{port.service}[/]",
             "[bold green]OPEN[/]",
+            Text(port.version, style="dim"),
         )
 
     console.print(table)

@@ -1,3 +1,4 @@
+from html import escape
 from models import ScanResult, Severity
 
 SEVERITY_CSS = {
@@ -17,9 +18,9 @@ def save(result: ScanResult, path: str) -> None:
 
 def _build(r: ScanResult) -> str:
     ports_rows = "".join(
-        f"<tr><td>{p.number}</td><td>{p.protocol}</td><td class='open'>{p.state}</td><td>{p.service}</td></tr>"
+        f"<tr><td>{p.number}</td><td>{p.protocol}</td><td class='open'>{p.state}</td><td>{escape(p.service)}</td><td>{escape(p.version)}</td></tr>"
         for p in sorted(r.ports, key=lambda p: p.number)
-    ) or "<tr><td colspan='4'>Žádné otevřené porty</td></tr>"
+    ) or "<tr><td colspan='5'>Žádné otevřené porty</td></tr>"
 
     def vuln_row(v):
         color = SEVERITY_CSS.get(v.severity, "#fff")
@@ -61,7 +62,7 @@ def _build(r: ScanResult) -> str:
 
 <h2>Otevřené porty</h2>
 <table>
-  <tr><th>Port</th><th>Protokol</th><th>Stav</th><th>Služba</th></tr>
+  <tr><th>Port</th><th>Protokol</th><th>Stav</th><th>Služba</th><th>Verze</th></tr>
   {ports_rows}
 </table>
 
