@@ -1,7 +1,7 @@
 import asyncio
 import re
 import socket
-import ssl
+
 from models import Port
 from packet_log import LogCallback
 
