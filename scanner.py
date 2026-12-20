@@ -68,11 +68,11 @@ def _build_progress_panel(states: dict[str, str], target: str) -> Panel:
 
 def _build_packet_log_panel(plog: PacketLog) -> Panel:
     table = Table(box=None, show_header=False, padding=(0, 1), expand=True)
-    table.add_column(width=6,  no_wrap=True)   # kind badge
-    table.add_column(width=2,  no_wrap=True)   # arrow
-    table.add_column(min_width=28, no_wrap=True)  # target
-    table.add_column(width=7,  no_wrap=True)   # status
-    table.add_column(no_wrap=True)             # detail
+    table.add_column(width=6,  no_wrap=True)
+    table.add_column(width=2,  no_wrap=True)
+    table.add_column(min_width=28, no_wrap=True)
+    table.add_column(width=7,  no_wrap=True)
+    table.add_column(no_wrap=True)
 
     entries = plog.entries()
     if not entries:
