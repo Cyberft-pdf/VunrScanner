@@ -1,4 +1,3 @@
-# Vulnerability Scanner
 
 Modulární síťový a webový vulnerability scanner napsaný v Pythonu s live terminal UI.
 
