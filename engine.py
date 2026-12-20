@@ -1,5 +1,6 @@
 import asyncio
 from typing import Callable
+
 from models import ScanResult
 from packet_log import PacketLog, LogCallback
 from modules import port_scanner, web_scanner, vuln_checker, subdomain_enum, tech_detector, dir_bruteforce

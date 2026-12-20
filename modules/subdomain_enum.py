@@ -1,6 +1,7 @@
 import asyncio
 import socket
 from dataclasses import dataclass
+
 from packet_log import LogCallback
 
 WORDLIST = [

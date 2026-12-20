@@ -1,6 +1,8 @@
 import asyncio
-import aiohttp
 from dataclasses import dataclass
+
+import aiohttp
+
 from packet_log import LogCallback
 
 WORDLIST_QUICK = [

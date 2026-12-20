@@ -1,5 +1,6 @@
 import io
 import sys
+
 from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
@@ -7,6 +8,7 @@ from rich.text import Text
 from rich.columns import Columns
 from rich.rule import Rule
 from rich import box
+
 from models import ScanResult, Severity
 
 _utf8_stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace", line_buffering=True)
