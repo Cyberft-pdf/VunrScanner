@@ -221,12 +221,20 @@ def _print_found_paths(result: ScanResult) -> None:
     table.add_column("HTTP", width=6, justify="center", no_wrap=True)
     table.add_column("!", width=4, justify="center", no_wrap=True)
 
-    status_colors = {200: "green", 201: "green", 301: "yellow", 302: "yellow", 403: "orange3"}
+    status_colors = {
+        200: "green", 201: "green", 204: "green",
+        301: "yellow", 302: "yellow", 307: "yellow", 308: "yellow",
+        401: "orange3", 403: "orange3",
+        500: "red",
+    }
     for p in sorted(result.found_paths, key=lambda x: (not x.sensitive, x.status)):
         color = status_colors.get(p.status, "white")
         sensitive_badge = "[bold red]![/]" if p.sensitive else ""
+        path_text = Text(p.path, style="cyan")
+        if p.redirect:
+            path_text.append(f"  → {p.redirect}", style="dim")
         table.add_row(
-            f"[cyan]{p.path}[/]",
+            path_text,
             f"[{color}]{p.status}[/]",
             sensitive_badge,
         )
