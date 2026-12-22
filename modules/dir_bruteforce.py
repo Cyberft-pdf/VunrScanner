@@ -3,6 +3,10 @@ import uuid
 import aiohttp
 from dataclasses import dataclass
 from yarl import URL
+from dataclasses import dataclass
+
+import aiohttp
+
 from packet_log import LogCallback
 
 WORDLIST_QUICK = [

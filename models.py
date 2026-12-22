@@ -18,6 +18,7 @@ class Port:
     state: str
     service: str = ""
     version: str = ""
+    banner: str = ""
 
 
 @dataclass

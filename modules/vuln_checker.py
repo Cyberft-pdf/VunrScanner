@@ -1,4 +1,5 @@
 import aiohttp
+
 from models import Vuln, Severity, WebInfo
 from packet_log import LogCallback
 

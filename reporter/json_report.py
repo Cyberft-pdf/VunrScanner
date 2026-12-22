@@ -1,5 +1,6 @@
 import json
 from dataclasses import asdict
+
 from models import ScanResult
 
 

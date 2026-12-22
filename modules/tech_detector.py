@@ -1,6 +1,8 @@
 import re
-import aiohttp
 from dataclasses import dataclass
+
+import aiohttp
+
 from packet_log import LogCallback
 
 
