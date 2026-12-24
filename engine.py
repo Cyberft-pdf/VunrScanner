@@ -16,6 +16,7 @@ async def scan(
     deep: bool = False,
     on_step: StepCallback | None = None,
     log_cb: LogCallback | None = None,
+    port_timeout: float = port_scanner.DEFAULT_TIMEOUT,
 ) -> ScanResult:
     result = ScanResult(target=target)
 
@@ -28,7 +29,7 @@ async def scan(
     notify("subdomains", "running")
     notify("tech", "running")
 
-    port_task = asyncio.create_task(port_scanner.run(target, ports, log_cb=log_cb))
+    port_task = asyncio.create_task(port_scanner.run(target, ports, log_cb=log_cb, timeout=port_timeout))
     web_task = asyncio.create_task(web_scanner.run(target, log_cb=log_cb))
     sub_task = asyncio.create_task(subdomain_enum.run(target, log_cb=log_cb))
     tech_task = asyncio.create_task(tech_detector.run(target, log_cb=log_cb))

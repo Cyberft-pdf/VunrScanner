@@ -1,6 +1,8 @@
 import asyncio
 import re
 import socket
+import ssl
+from urllib.parse import urlsplit
 
 from models import Port
 from packet_log import LogCallback
@@ -23,25 +25,56 @@ SERVICE_NAMES = {
 HTTP_PORTS = {80, 8000, 8008, 8080, 8888}
 HTTPS_PORTS = {443, 8443}
 
+DEFAULT_TIMEOUT = 1.0
+MAX_CONCURRENT_CONNECTIONS = 500
 BANNER_TIMEOUT = 1.5
 MAX_BANNER = 1024
 
 
-async def scan_port(host: str, port: int, timeout: float = 1.0, log_cb: LogCallback | None = None) -> Port | None:
+async def run(
+    target: str,
+    ports: list[int] | None = None,
+    log_cb: LogCallback | None = None,
+    timeout: float = DEFAULT_TIMEOUT,
+) -> list[Port]:
+    hostname = _hostname(target)
+    ip = _resolve(hostname)
+    port_list = ports or COMMON_PORTS
+    connection_limit = asyncio.Semaphore(MAX_CONCURRENT_CONNECTIONS)
+
+    async def scan_with_limit(port: int) -> Port | None:
+        async with connection_limit:
+            return await scan_port(ip, port, hostname, timeout, log_cb)
+
+    results = await asyncio.gather(*(scan_with_limit(p) for p in port_list))
+    return [r for r in results if r is not None]
+
+
+async def scan_port(
+    ip: str,
+    port: int,
+    hostname: str,
+    timeout: float = DEFAULT_TIMEOUT,
+    log_cb: LogCallback | None = None,
+) -> Port | None:
+    address = f"{ip}:{port}"
     try:
-        reader, writer = await asyncio.wait_for(
-            asyncio.open_connection(host, port),
-            timeout=timeout,
-        )
-    except (asyncio.TimeoutError, ConnectionRefusedError, OSError):
-        if log_cb:
-            log_cb("TCP", f"{host}:{port}", "closed", "", False)
+        reader, writer = await asyncio.wait_for(asyncio.open_connection(ip, port), timeout=timeout)
+    except asyncio.TimeoutError:
+        _log(log_cb, address, "filtered", "", False)
+        return None
+    except ConnectionRefusedError:
+        _log(log_cb, address, "closed", "", False)
+        return None
+    except OSError as error:
+        _log(log_cb, address, "error", type(error).__name__, False)
         return None
 
     try:
-        raw = await _read(reader)
-        if not raw and port in HTTP_PORTS:
-            raw = await _http_probe(reader, writer, host)
+        if port in HTTP_PORTS:
+            raw = await _http_probe(reader, writer, hostname)
+        else:
+            raw = await _read(reader)
     finally:
         writer.close()
         try:
@@ -50,15 +83,18 @@ async def scan_port(host: str, port: int, timeout: float = 1.0, log_cb: LogCallb
             pass
 
     if not raw and port in HTTPS_PORTS:
-        raw = await _https_probe(host, port, timeout)
+        raw = await _https_probe(ip, port, hostname, timeout)
 
     service, version = _identify(port, raw)
     banner = _banner(raw)
 
-    if log_cb:
-        detail = f"{service} {version}".strip()
-        log_cb("TCP", f"{host}:{port}", "OPEN", detail, True)
+    _log(log_cb, address, "OPEN", f"{service} {version}".strip(), True)
     return Port(number=port, protocol="tcp", state="open", service=service, version=version, banner=banner)
+
+
+def _log(log_cb: LogCallback | None, address: str, status: str, detail: str, is_open: bool) -> None:
+    if log_cb:
+        log_cb("TCP", address, status, detail, is_open)
 
 
 async def _read(reader: asyncio.StreamReader) -> bytes:
@@ -68,28 +104,28 @@ async def _read(reader: asyncio.StreamReader) -> bytes:
         return b""
 
 
-async def _http_probe(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, host: str) -> bytes:
+async def _http_probe(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, hostname: str) -> bytes:
     try:
-        writer.write(f"HEAD / HTTP/1.0\r\nHost: {host}\r\n\r\n".encode())
+        writer.write(f"HEAD / HTTP/1.0\r\nHost: {hostname}\r\n\r\n".encode())
         await writer.drain()
     except OSError:
         return b""
     return await _read(reader)
 
 
-async def _https_probe(host: str, port: int, timeout: float) -> bytes:
+async def _https_probe(ip: str, port: int, hostname: str, timeout: float) -> bytes:
     ctx = ssl.create_default_context()
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE
     try:
         reader, writer = await asyncio.wait_for(
-            asyncio.open_connection(host, port, ssl=ctx),
+            asyncio.open_connection(ip, port, ssl=ctx, server_hostname=hostname),
             timeout=timeout + BANNER_TIMEOUT,
         )
     except (asyncio.TimeoutError, OSError, ssl.SSLError):
         return b""
     try:
-        return await _http_probe(reader, writer, host)
+        return await _http_probe(reader, writer, hostname)
     finally:
         writer.close()
         try:
@@ -158,16 +194,13 @@ def _clean(value: str, limit: int = 80) -> str:
     return value[:limit]
 
 
-async def run(target: str, ports: list[int] | None = None, log_cb: LogCallback | None = None) -> list[Port]:
-    host = _resolve(target)
-    port_list = ports or COMMON_PORTS
-    tasks = [scan_port(host, p, log_cb=log_cb) for p in port_list]
-    results = await asyncio.gather(*tasks)
-    return [r for r in results if r is not None]
+def _hostname(target: str) -> str:
+    url = target if "://" in target else f"//{target}"
+    return urlsplit(url).hostname or target
 
 
-def _resolve(target: str) -> str:
+def _resolve(hostname: str) -> str:
     try:
-        return socket.gethostbyname(target)
+        return socket.gethostbyname(hostname)
     except socket.gaierror:
-        return target
+        return hostname
