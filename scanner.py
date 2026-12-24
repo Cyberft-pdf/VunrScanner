@@ -126,6 +126,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("target", help="Cil (domena, IP nebo URL)")
     parser.add_argument("-p", "--ports", help="Porty: 80,443,8080", default=None)
     parser.add_argument("--deep", help="Hlubsi dir bruteforce", action="store_true")
+    parser.add_argument("--timeout", help="Timeout pro jeden port v sekundach (vychozi 1.0)", type=float, default=1.0)
     parser.add_argument("--json", help="JSON report", metavar="SOUBOR", default=None)
     parser.add_argument("--html", help="HTML report", metavar="SOUBOR", default=None)
     return parser.parse_args()
@@ -172,7 +173,7 @@ async def main() -> None:
             plog.log(kind, target, status, detail, positive)
             live.update(_build_display(states, args.target, plog))
 
-        result = await scan(args.target, ports, deep=args.deep, on_step=step_cb, log_cb=log_cb)
+        result = await scan(args.target, ports, deep=args.deep, on_step=step_cb, log_cb=log_cb, port_timeout=args.timeout)
         live.update(_build_display(states, args.target, plog))
 
     console.print()
